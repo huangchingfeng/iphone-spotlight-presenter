@@ -5,7 +5,7 @@
 ![Dependencies](https://img.shields.io/badge/Dependencies-Zero%20npm-FFB800?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-FF3D5A?style=flat-square)
 
-用你的 **iPhone 或 Android 手機**取代 NT\$3,990 的數位簡報筆（Logitech Spotlight 2 同款效果）！
+把你手上的 **iPhone 或 Android 手機**直接變成專業數位簡報聚光燈遙控器！
 **零 npm 套件依賴、免 API Key、免 Xcode、免 Apple 開發者年費**——掃 QR Code 就能直接操控大螢幕。
 
 <table>
