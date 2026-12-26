@@ -1,11 +1,26 @@
 # 🔦 iPhone / Android 簡報聚光燈遙控器（Mac 版）
 
+![macOS 14+](https://img.shields.io/badge/macOS-14%2B-0D0A1A?style=flat-square&logo=apple&logoColor=white)
+![Mobile](https://img.shields.io/badge/Mobile-iPhone%20%26%20Android-00D6A3?style=flat-square)
+![Dependencies](https://img.shields.io/badge/Dependencies-Zero%20npm-FFB800?style=flat-square)
+![License](https://img.shields.io/badge/License-MIT-FF3D5A?style=flat-square)
+
 用你的 **iPhone 或 Android 手機**取代 NT\$3,990 的數位簡報筆（Logitech Spotlight 2 同款效果）！
 **零 npm 套件依賴、免 API Key、免 Xcode、免 Apple 開發者年費**——掃 QR Code 就能直接操控大螢幕。
 
-<p align="center">
-  <img src="docs/preview.jpg" alt="iPhone 簡報聚光燈遙控器介面預覽" width="460" />
-</p>
+<table>
+  <tr>
+    <th align="center">介面設計（南美奧美風）</th>
+    <th align="center">15 秒實機動態操作（自動循環）</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/preview.jpg" alt="iPhone 簡報聚光燈遙控器介面預覽" width="320" /></td>
+    <td align="center"><img src="docs/demo-15s.gif" alt="15 秒實機操作動態展示：聚光燈、暖橘方框、雙色畫筆、實作倒數、一鍵翻頁" width="320" /></td>
+  </tr>
+</table>
+
+> 🎬 **觀看完整 59 秒有聲實測影片（HD MP4，含繁中字幕）**：
+> [⬇️ 下載 / 觀看 59 秒完整實測（spotlight-demo-59s-zh.mp4）](https://github.com/huangchingfeng/iphone-spotlight-presenter/releases/download/v1.0.0/spotlight-demo-59s-zh.mp4) ｜ [📦 前往 Release v1.0.0（含 15s 無聲版與字幕檔）](https://github.com/huangchingfeng/iphone-spotlight-presenter/releases/tag/v1.0.0)
 
 ---
 
