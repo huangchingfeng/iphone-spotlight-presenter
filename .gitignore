@@ -1,0 +1,5 @@
+.certs/
+build/
+design-concepts/
+*.log
+.DS_Store

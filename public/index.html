@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#0D0A1A" />
+  <title>簡報聚光燈遙控器</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/assets/logo.svg" />
+  <style>
+    :root {
+      --bg: #0D0A1A;
+      --surface: rgba(255, 255, 255, 0.06);
+      --surface-2: rgba(255, 255, 255, 0.11);
+      --border: rgba(255, 255, 255, 0.11);
+      --text: #FFFFFF;
+      --muted: #B6ACC9;
+      --coral: #FF3D5A;
+      --amber: #FFB800;
+      --teal: #00D6A3;
+      --violet: #A78BFA;
+      --rose: #FF6B81;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 86% 6%, rgba(255, 61, 90, 0.28), transparent 38%),
+        radial-gradient(circle at 12% 94%, rgba(0, 214, 163, 0.18), transparent 42%),
+        var(--bg);
+      color: var(--text);
+      font-family: "PingFang TC", "Noto Sans TC", -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+      overscroll-behavior: none;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      padding:
+        max(10px, env(safe-area-inset-top))
+        max(14px, env(safe-area-inset-right))
+        max(12px, env(safe-area-inset-bottom))
+        max(14px, env(safe-area-inset-left));
+      gap: 9px;
+    }
+
+    /* 頂部列：ON STAGE + 倒數膠囊 + 歸中/設定 */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 7px;
+      flex-shrink: 0;
+      min-height: 36px;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .conn-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: rgba(255, 61, 90, 0.2);
+      border: 1px solid rgba(255, 61, 90, 0.55);
+      font-family: "Futura", "DIN Alternate", "PingFang TC", sans-serif;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: #FFD1D8;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .conn-pill .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--coral);
+      box-shadow: 0 0 8px rgba(255, 61, 90, 0.9);
+      flex-shrink: 0;
+    }
+
+    .conn-pill.connected {
+      background: var(--teal);
+      border-color: transparent;
+      color: #0D0A1A;
+      box-shadow: 0 4px 16px rgba(0, 214, 163, 0.36);
+    }
+
+    .conn-pill.connected .dot {
+      background: #0D0A1A;
+      box-shadow: none;
+    }
+
+    /* 倒數狀態膠囊（與頂部同行，不佔用額外垂直高度） */
+    .timer-status-banner {
+      display: none;
+      align-items: center;
+      gap: 5px;
+      background: var(--amber);
+      color: #0D0A1A;
+      border-radius: 999px;
+      padding: 4px 6px 4px 10px;
+      font-family: "DIN Alternate", "PingFang TC", monospace;
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+      box-shadow: 0 4px 14px rgba(255, 184, 0, 0.32);
+      min-width: 0;
+    }
+
+    .timer-status-banner.show {
+      display: inline-flex;
+    }
+
+    .timer-chip-btn {
+      border: none;
+      background: rgba(13, 10, 26, 0.16);
+      color: #0D0A1A;
+      border-radius: 999px;
+      padding: 2px 7px;
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.08);
+      color: #FFFFFF;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      touch-action: manipulation;
+    }
+
+    .icon-btn:active {
+      background: rgba(255, 255, 255, 0.18);
+      transform: scale(0.94);
+    }
+
+    /* 第二列：觸控板 / 隔空陀螺儀 */
+    .pointer-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .seg-btn {
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.055);
+      color: #A79EC0;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 8px 10px;
+      border-radius: 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .seg-btn svg {
+      width: 15px;
+      height: 15px;
+    }
+
+    .seg-btn.active {
+      background: rgba(0, 214, 163, 0.16);
+      color: #5EFFD7;
+      border-color: rgba(0, 214, 163, 0.62);
+      box-shadow: 0 0 18px rgba(0, 214, 163, 0.16);
+    }
+
+    /* 中央熱感舞台光場 */
+    .pad-wrap {
+      position: relative;
+      flex: 1 1 0;
+      min-height: 110px;
+      border-radius: 28px;
+      background:
+        radial-gradient(circle at 50% 50%, rgba(255, 184, 0, 0.24) 0%, rgba(255, 61, 90, 0.2) 26%, rgba(84, 32, 130, 0.22) 54%, #130E26 86%);
+      border: 1.5px solid rgba(255, 255, 255, 0.13);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04), 0 14px 36px rgba(0, 0, 0, 0.42);
+      overflow: hidden;
+      touch-action: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .pad-wrap.active {
+      border-color: rgba(255, 184, 0, 0.85);
+      box-shadow: inset 0 0 42px rgba(255, 61, 90, 0.22), 0 0 28px rgba(255, 61, 90, 0.22);
+    }
+
+    .pad-waves {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .pad-wave {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .pad-wave.w1 { width: 120px; height: 120px; border-color: rgba(255, 184, 0, 0.42); }
+    .pad-wave.w2 { width: 196px; height: 196px; border-color: rgba(255, 100, 120, 0.34); }
+    .pad-wave.w3 { width: 274px; height: 274px; border-color: rgba(0, 214, 163, 0.22); border-style: dashed; }
+    .pad-wave.w4 { width: 350px; height: 350px; border-color: rgba(255, 255, 255, 0.07); }
+
+    /* 流體熱感發光球 */
+    .pad-cursor {
+      position: absolute;
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 184, 0, 0.86);
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.92) 0%, rgba(255, 184, 0, 0.68) 28%, rgba(255, 61, 90, 0.24) 68%, transparent 100%);
+      box-shadow: 0 0 38px rgba(255, 61, 90, 0.65);
+      transform: translate(-50%, -50%);
+      left: 50%;
+      top: 50%;
+      pointer-events: none;
+      opacity: 0.72;
+      transition: opacity 0.12s ease, transform 0.08s ease;
+    }
+
+    .pad-wrap.active .pad-cursor,
+    .pad-wrap.locked .pad-cursor {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1.08);
+    }
+
+    .pad-badges {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      z-index: 3;
+      gap: 6px;
+    }
+
+    .pad-badge {
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(13, 10, 26, 0.7);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 184, 0, 0.36);
+      font-size: 11px;
+      font-weight: 700;
+      color: #FFE08A;
+      pointer-events: auto;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .pad-badge.size {
+      color: #5EFFD7;
+      border-color: rgba(0, 214, 163, 0.4);
+      pointer-events: none;
+    }
+
+    .pad-badge.on {
+      background: rgba(255, 184, 0, 0.22);
+      border-color: rgba(255, 184, 0, 0.85);
+      color: #FFE8A3;
+    }
+
+    .pad-hint {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      right: 12px;
+      z-index: 2;
+      text-align: center;
+      pointer-events: none;
+      transition: opacity 0.15s ease;
+    }
+
+    .pad-wrap.active .pad-hint {
+      opacity: 0.28;
+    }
+
+    .pad-hint-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.88);
+      letter-spacing: 0.03em;
+    }
+
+    .pad-hint-sub {
+      font-size: 10.5px;
+      color: rgba(215, 206, 234, 0.72);
+      margin-top: 2px;
+      line-height: 1.35;
+    }
+
+    /* 五色立體磁磚 */
+    .mode-bar {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .mode-pill {
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      background: rgba(255, 255, 255, 0.055);
+      color: #D2C8E4;
+      border-radius: 15px;
+      padding: 8px 2px 7px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 0.08s ease, box-shadow 0.15s ease;
+    }
+
+    .mode-pill:active {
+      transform: scale(0.95);
+    }
+
+    .mode-ico {
+      width: 26px;
+      height: 26px;
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .mode-ico svg {
+      width: 15px;
+      height: 15px;
+    }
+
+    /* 個別模式顏色 */
+    .mode-pill[data-mode="spotlight"] .mode-ico { background: rgba(255, 61, 90, 0.2); color: #FF6B81; }
+    .mode-pill[data-mode="squarelight"] .mode-ico { background: rgba(255, 184, 0, 0.18); color: #FFB800; }
+    .mode-pill[data-mode="magnify"] .mode-ico { background: rgba(0, 214, 163, 0.18); color: #00D6A3; }
+    .mode-pill[data-mode="laser"] .mode-ico { background: rgba(255, 107, 129, 0.2); color: #FF879A; }
+    .mode-pill[data-mode="annotate"] .mode-ico { background: rgba(167, 139, 250, 0.22); color: #C4B5FD; }
+
+    .mode-pill.active {
+      color: #FFFFFF;
+      border-color: rgba(255, 255, 255, 0.34);
+    }
+    .mode-pill.active .mode-ico {
+      background: rgba(255, 255, 255, 0.22);
+      color: #FFFFFF;
+    }
+    .mode-pill[data-mode="spotlight"].active {
+      background: linear-gradient(180deg, #FF3D5A 0%, #C81D4E 100%);
+      box-shadow: 0 7px 18px rgba(255, 61, 90, 0.42);
+    }
+    .mode-pill[data-mode="squarelight"].active {
+      background: linear-gradient(180deg, #FFB800 0%, #D97706 100%);
+      color: #140C1F;
+      box-shadow: 0 7px 18px rgba(255, 184, 0, 0.36);
+    }
+    .mode-pill[data-mode="squarelight"].active .mode-ico {
+      background: rgba(20, 12, 31, 0.15);
+      color: #140C1F;
+    }
+    .mode-pill[data-mode="magnify"].active {
+      background: linear-gradient(180deg, #00D6A3 0%, #059669 100%);
+      color: #091713;
+      box-shadow: 0 7px 18px rgba(0, 214, 163, 0.35);
+    }
+    .mode-pill[data-mode="magnify"].active .mode-ico {
+      background: rgba(9, 23, 19, 0.15);
+      color: #091713;
+    }
+    .mode-pill[data-mode="laser"].active {
+      background: linear-gradient(180deg, #FF5E7E 0%, #BE123C 100%);
+      box-shadow: 0 7px 18px rgba(255, 94, 126, 0.4);
+    }
+    .mode-pill[data-mode="annotate"].active {
+      background: linear-gradient(180deg, #A78BFA 0%, #6D28D9 100%);
+      box-shadow: 0 7px 18px rgba(139, 92, 246, 0.4);
+    }
+
+    /* 畫筆工具子列 */
+    .draw-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 10px;
+      border-radius: 13px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(167, 139, 250, 0.35);
+      flex-shrink: 0;
+    }
+
+    .draw-bar.show {
+      display: flex;
+    }
+
+    .draw-colors {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .swatch {
+      width: 21px;
+      height: 21px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+    }
+
+    .swatch.active {
+      border-color: #FFFFFF;
+      transform: scale(1.12);
+    }
+
+    .draw-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .mini-btn {
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.09);
+      color: #FFFFFF;
+      border-radius: 9px;
+      padding: 5px 10px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .mini-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* 教學外掛工具列 */
+    .tool-bar {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .tool-btn {
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.055);
+      color: #E2DAF0;
+      border-radius: 13px;
+      padding: 7px 2px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-size: 10.5px;
+      font-weight: 600;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .tool-btn svg {
+      width: 15px;
+      height: 15px;
+      color: var(--teal);
+    }
+
+    .tool-btn.on {
+      background: rgba(255, 184, 0, 0.18);
+      border-color: rgba(255, 184, 0, 0.7);
+      color: #FFE08A;
+    }
+
+    .tool-btn.on svg {
+      color: var(--amber);
+    }
+
+    .tool-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* 底部不對稱超大節奏翻頁列 */
+    .nav-bar {
+      display: grid;
+      grid-template-columns: 34fr 66fr;
+      gap: 10px;
+      flex-shrink: 0;
+      height: clamp(78px, 12.2dvh, 108px);
+    }
+
+    .nav-btn {
+      border-radius: 26px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-weight: 800;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 0.08s ease;
+    }
+
+    .nav-btn svg {
+      width: 21px;
+      height: 21px;
+    }
+
+    .nav-btn.prev {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1.5px solid rgba(255, 255, 255, 0.13);
+      color: #F4F1FB;
+      font-size: 13px;
+    }
+
+    .nav-btn.next {
+      background: linear-gradient(125deg, #FF3D5A 0%, #FF7B00 56%, #FFB800 100%);
+      border: none;
+      color: #140C1F;
+      font-size: 19px;
+      letter-spacing: 0.03em;
+      box-shadow: 0 12px 28px rgba(255, 61, 90, 0.38), inset 0 1.5px 0 rgba(255, 255, 255, 0.55);
+    }
+
+    .nav-btn.next small {
+      font-family: "Futura", "DIN Alternate", sans-serif;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.18em;
+      opacity: 0.76;
+    }
+
+    .nav-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* 提示訊息 */
+    .toast {
+      position: fixed;
+      top: max(56px, calc(env(safe-area-inset-top) + 48px));
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(19, 14, 38, 0.94);
+      border: 1px solid rgba(0, 214, 163, 0.58);
+      color: #FFFFFF;
+      padding: 8px 15px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      z-index: 40;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease;
+      max-width: 90vw;
+      text-align: center;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+
+    /* 抽屜彈窗 */
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(6, 4, 14, 0.7);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: flex-end;
+      z-index: 50;
+    }
+
+    .backdrop.show {
+      display: flex;
+    }
+
+    .sheet {
+      width: 100%;
+      background: linear-gradient(180deg, #191230 0%, #100B20 100%);
+      border-top-left-radius: 26px;
+      border-top-right-radius: 26px;
+      border-top: 1px solid rgba(255, 184, 0, 0.3);
+      padding: 18px 18px max(22px, env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .sheet-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .timer-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .preset-btn {
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.08);
+      color: #FFFFFF;
+      border-radius: 14px;
+      padding: 12px 6px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .preset-btn.danger {
+      color: #FFA4B2;
+      border-color: rgba(255, 61, 90, 0.45);
+      background: rgba(255, 61, 90, 0.12);
+    }
+
+    .setting-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .setting-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .seg-toggle {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--amber);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- 頂部列：ON STAGE + 倒數膠囊 + 歸中/設定 -->
+    <div class="topbar">
+      <div class="topbar-left">
+        <div class="conn-pill" id="connPill">
+          <span class="dot"></span>
+          <span id="connText">連線中</span>
+        </div>
+
+        <div class="timer-status-banner" id="timerBanner">
+          <span id="timerBannerText">05:00</span>
+          <button class="timer-chip-btn" id="btnTimerToggleLarge" type="button">大字</button>
+          <button class="timer-chip-btn" id="btnTimerStopQuick" type="button">停</button>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <button class="icon-btn" id="btnRecenter" type="button" title="歸中校準" aria-label="歸中校準">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+            <circle cx="12" cy="12" r="6.5"/>
+            <path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/>
+            <circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none"/>
+          </svg>
+        </button>
+
+        <button class="icon-btn" id="btnSettings" type="button" title="設定" aria-label="設定">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- 雙指向模式切換 -->
+    <div class="pointer-row" role="group" aria-label="指向模式">
+      <button class="seg-btn active" id="btnTouchMode" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="11" r="4"/><path d="M6.5 19.5c1.5-2.6 9.5-2.6 11 0"/></svg>
+        <span>觸控板</span>
+      </button>
+      <button class="seg-btn" id="btnGyroMode" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="8"/><ellipse cx="12" cy="12" rx="3.4" ry="8"/><path d="M4.2 12h15.6"/></svg>
+        <span>隔空陀螺儀</span>
+      </button>
+    </div>
+
+    <!-- 中央熱感舞台光場 -->
+    <div class="pad-wrap" id="touchPad">
+      <div class="pad-waves">
+        <div class="pad-wave w4"></div>
+        <div class="pad-wave w3"></div>
+        <div class="pad-wave w2"></div>
+        <div class="pad-wave w1"></div>
+      </div>
+      <div class="pad-badges">
+        <button class="pad-badge" id="btnLock" type="button">常亮鎖定：關</button>
+        <span class="pad-badge size" id="sizeBadge">光圈 140pt</span>
+      </div>
+      <div class="pad-cursor" id="padCursor"></div>
+      <div class="pad-hint" id="padHint">
+        <div class="pad-hint-title" id="padHintTitle">按住滑動，即時控制聚光燈</div>
+        <div class="pad-hint-sub" id="padHintSub">放開自動熄滅｜雙擊切換常亮｜雙指縮放</div>
+      </div>
+    </div>
+
+    <!-- 五色立體磁磚（特效模式） -->
+    <div class="mode-bar" role="tablist" aria-label="指標特效模式">
+      <button class="mode-pill active" data-mode="spotlight" type="button">
+        <span class="mode-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.8" fill="currentColor" stroke="none"/></svg></span>
+        <span>聚光燈</span>
+      </button>
+      <button class="mode-pill" data-mode="squarelight" type="button">
+        <span class="mode-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3.5" y="6" width="17" height="12" rx="2.5"/></svg></span>
+        <span>方框</span>
+      </button>
+      <button class="mode-pill" data-mode="magnify" type="button">
+        <span class="mode-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="10.8" cy="10.8" r="6.8"/><path d="M16 16l4.5 4.5" stroke-linecap="round"/></svg></span>
+        <span>放大鏡</span>
+      </button>
+      <button class="mode-pill" data-mode="laser" type="button">
+        <span class="mode-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="2.8" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="7.5" stroke-dasharray="2.5 3.2"/></svg></span>
+        <span>雷射</span>
+      </button>
+      <button class="mode-pill" data-mode="annotate" type="button">
+        <span class="mode-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h8.5"/><path d="M16.2 3.8a2.1 2.1 0 0 1 3 3L7.5 18.5 3.5 19.5l1-4L16.2 3.8z"/></svg></span>
+        <span>畫筆</span>
+      </button>
+    </div>
+
+    <!-- 畫筆工具子列 -->
+    <div class="draw-bar" id="drawBar">
+      <div class="draw-colors">
+        <button class="swatch active" data-color="#F97316" style="background:#FF7B00" aria-label="橘色"></button>
+        <button class="swatch" data-color="#FF3D5A" style="background:#FF3D5A" aria-label="珊瑚紅"></button>
+        <button class="swatch" data-color="#FFB800" style="background:#FFB800" aria-label="琥珀黃"></button>
+        <button class="swatch" data-color="#00D6A3" style="background:#00D6A3" aria-label="熱帶青"></button>
+      </div>
+      <div class="draw-actions">
+        <button class="mini-btn" id="btnDrawUndo" type="button">復原</button>
+        <button class="mini-btn" id="btnDrawClear" type="button">清除</button>
+      </div>
+    </div>
+
+    <!-- 教學外掛工具列 -->
+    <div class="tool-bar">
+      <button class="tool-btn" id="btnBlackout" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="3" y="4.5" width="18" height="13.5" rx="2"/><path d="M4 4l16 16"/></svg>
+        <span>黑屏</span>
+      </button>
+      <button class="tool-btn" id="btnTimer" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="13" r="7.5"/><path d="M12 9.2v4l2.4 2.1"/><path d="M9.5 2.5h5"/></svg>
+        <span>倒數</span>
+      </button>
+      <button class="tool-btn" id="btnSwitchApp" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="3" y="6.5" width="11.5" height="11.5" rx="2"/><path d="M18.5 4.5v11.5a2 2 0 0 1-2 2H9"/></svg>
+        <span>切視窗</span>
+      </button>
+      <button class="tool-btn" id="btnClick" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M8.5 3.5l10 9-4.5 1.1 3 5.7-2.2 1.1-3-5.7L8.5 18V3.5z"/></svg>
+        <span>點擊</span>
+      </button>
+      <button class="tool-btn" id="btnScreen" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="2.5" y="4.5" width="19" height="12.5" rx="2"/><path d="M8.5 20.5h7M12 17v3.5"/></svg>
+        <span id="screenLabel">換螢幕</span>
+      </button>
+    </div>
+
+    <!-- 底部不對稱超大節奏翻頁區 -->
+    <div class="nav-bar">
+      <button class="nav-btn prev" id="btnPrev" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+        <span>上一頁</span>
+      </button>
+      <button class="nav-btn next" id="btnNext" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
+        <span>下一頁</span>
+        <small>KEEP THE ENERGY</small>
+      </button>
+    </div>
+  </div>
+
+  <!-- 提示訊息 -->
+  <div class="toast" id="toast"></div>
+
+  <!-- 倒數計時抽屜 -->
+  <div class="backdrop" id="timerSheet">
+    <div class="sheet">
+      <div class="sheet-title">
+        <span>實作倒數計時器</span>
+        <button class="mini-btn" id="btnCloseTimerSheet" type="button">關閉</button>
+      </div>
+      <div class="timer-grid">
+        <button class="preset-btn" data-seconds="60" type="button">1 分</button>
+        <button class="preset-btn" data-seconds="180" type="button">3 分</button>
+        <button class="preset-btn" data-seconds="300" type="button">5 分</button>
+        <button class="preset-btn" data-seconds="600" type="button">10 分</button>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="preset-btn" id="btnTimerCenterToggle" style="flex:1;" type="button">切換大字置中 / 右上小卡</button>
+        <button class="preset-btn danger" data-seconds="0" style="width:96px;" type="button">清除</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 設定抽屜 -->
+  <div class="backdrop" id="settingsSheet">
+    <div class="sheet">
+      <div class="sheet-title">
+        <span>遙控器設定</span>
+        <button class="mini-btn" id="btnCloseSettingsSheet" type="button">關閉</button>
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-label">
+          <span>光圈大小</span>
+          <span id="radiusValue">140 pt</span>
+        </div>
+        <input type="range" id="radiusSlider" min="60" max="320" step="10" value="140" />
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-label">
+          <span>放大鏡倍率</span>
+          <span id="zoomValue">2.0x</span>
+        </div>
+        <input type="range" id="zoomSlider" min="1.5" max="3.0" step="0.1" value="2.0" />
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-label">
+          <span>陀螺儀靈敏度</span>
+          <span id="gyroSensValue">中</span>
+        </div>
+        <div class="seg-toggle">
+          <button class="seg-btn" data-sens="low" type="button">低</button>
+          <button class="seg-btn active" data-sens="mid" type="button">中</button>
+          <button class="seg-btn" data-sens="high" type="button">高</button>
+        </div>
+      </div>
+
+      <button class="preset-btn danger" id="btnResetAll" type="button">一鍵清除 Mac 所有特效與畫筆</button>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

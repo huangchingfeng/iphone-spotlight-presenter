@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mac 配對儀表板｜iPhone 簡報聚光燈遙控器</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/logo.svg" />
+  <style>
+    :root {
+      --bg: #0B0F17;
+      --card: #121A27;
+      --card-2: #1A2436;
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #F8FAFC;
+      --muted: #94A3B8;
+      --accent: #F97316;
+      --ok: #22C55E;
+      --warn: #F59E0B;
+      --danger: #EF4444;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 28px 24px 40px;
+      background:
+        radial-gradient(circle at 12% 8%, rgba(249, 115, 22, 0.14), transparent 36%),
+        var(--bg);
+      color: var(--text);
+      font-family: "Noto Sans TC", -apple-system, BlinkMacSystemFont, "PingFang TC", sans-serif;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand img {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .brand p {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .phone-badge {
+      padding: 10px 16px;
+      border-radius: 999px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      font-size: 14px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+
+    .dot.ok { background: var(--ok); box-shadow: 0 0 10px rgba(34, 197, 94, 0.8); }
+    .dot.warn { background: var(--warn); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 820px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card h2 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: #0B0F17;
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .tab {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 8px 6px;
+      border-radius: 9px;
+      cursor: pointer;
+    }
+
+    .tab.active {
+      background: var(--card-2);
+      color: var(--text);
+      box-shadow: inset 0 0 0 1px rgba(249, 115, 22, 0.5);
+    }
+
+    .tab:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .qr-box {
+      background: #FFFFFF;
+      border-radius: 18px;
+      padding: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      aspect-ratio: 1 / 1;
+    }
+
+    .qr-box img {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .url-box {
+      background: #0B0F17;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      color: #CBD5E1;
+      word-break: break-all;
+      line-height: 1.45;
+    }
+
+    .target-note {
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.55;
+      background: rgba(249, 115, 22, 0.08);
+      border: 1px solid rgba(249, 115, 22, 0.28);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn.primary {
+      background: linear-gradient(135deg, #F97316 0%, #EA580C 100%);
+      border-color: transparent;
+      color: #FFFFFF;
+    }
+
+    .btn:active { transform: scale(0.97); }
+
+    .status-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .status-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: #0B0F17;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+
+    .status-item strong {
+      display: block;
+      font-size: 14px;
+    }
+
+    .status-item span {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .pill {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .pill.ok {
+      background: rgba(34, 197, 94, 0.16);
+      color: #86EFAC;
+      border: 1px solid rgba(34, 197, 94, 0.4);
+    }
+
+    .pill.warn {
+      background: rgba(245, 158, 11, 0.16);
+      color: #FCD34D;
+      border: 1px solid rgba(245, 158, 11, 0.4);
+    }
+
+    .tips {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.75;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="brand">
+        <img src="/assets/logo.svg" alt="Spotlight Presenter" />
+        <div>
+          <h1>iPhone 簡報聚光燈遙控器</h1>
+          <p>Mac 配對儀表板｜拿 iPhone 相機掃描即可開始操控</p>
+        </div>
+      </div>
+      <div class="phone-badge">
+        <span class="dot" id="phoneDot"></span>
+        <span id="phoneCount">已連線手機：0</span>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2>1. 掃描 QR Code 配對</h2>
+        <div class="tabs">
+          <button class="tab active" data-target="lan" type="button">同 Wi-Fi 快速</button>
+          <button class="tab" data-target="https" id="tabHttps" type="button">HTTPS 陀螺儀</button>
+          <button class="tab" data-target="tunnel" id="tabTunnel" type="button">企業跨網版</button>
+        </div>
+        <div class="qr-box">
+          <img id="qrImg" src="/api/qr.svg?target=lan" alt="配對 QR Code" />
+        </div>
+        <div class="url-box" id="pairUrl">載入中...</div>
+        <div class="target-note" id="targetNote">
+          <strong>同 Wi-Fi 快速版 (HTTP)</strong>：零憑證警告、掃碼即用觸控板／翻頁／黑屏／倒數；若要使用隔空陀螺儀，請切換到「HTTPS 陀螺儀」或「企業跨網版」。
+        </div>
+        <div class="btn-row">
+          <button class="btn primary" id="btnCopyUrl" type="button">複製配對網址</button>
+          <button class="btn" id="btnOpenSelf" type="button">在本機預覽遙控器</button>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:20px;">
+        <div class="card">
+          <h2>2. Mac 浮層與權限檢查</h2>
+          <div class="status-list">
+            <div class="status-item">
+              <div>
+                <strong>Mac 浮層視窗</strong>
+                <span id="overlayDesc">確認 SpotlightOverlay 是否正在運行</span>
+              </div>
+              <span class="pill warn" id="overlayPill">檢查中</span>
+            </div>
+            <div class="status-item">
+              <div>
+                <strong>輔助使用權限（翻頁、點擊、切視窗）</strong>
+                <span>系統設定 → 隱私權與安全性 → 輔助使用</span>
+              </div>
+              <span class="pill warn" id="accPill">檢查中</span>
+            </div>
+            <div class="status-item">
+              <div>
+                <strong>螢幕錄製權限（放大鏡即時擷取）</strong>
+                <span>系統設定 → 隱私權與安全性 → 螢幕與系統音訊錄製</span>
+              </div>
+              <span class="pill warn" id="scrPill">檢查中</span>
+            </div>
+            <div class="status-item">
+              <div>
+                <strong>目前投影螢幕</strong>
+                <span id="screenDesc">單螢幕模式</span>
+              </div>
+              <button class="btn" id="btnNextScreen" type="button">切換螢幕</button>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button class="btn primary" id="btnTestSpot" type="button">測試聚光燈 2 秒</button>
+            <button class="btn" id="btnTestClear" type="button">清除所有特效</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>3. 講課現場避雷指南</h2>
+          <ul class="tips">
+            <li><strong>上台建議</strong>：在 iPhone Safari 開啟後點「分享 → 加入主畫面」，就不會跳出網址列，也比較不會誤滑離開。</li>
+            <li><strong>公司會議室 Wi-Fi 連不上</strong>：關閉目前視窗，改雙擊 <code>啟動遙控器-企業跨網版.command</code>，iPhone 用 5G 也能穩穩連回來，而且直接享有合法 HTTPS 陀螺儀！</li>
+            <li><strong>防手痠小技巧</strong>：長時間講課推薦用「觸控板模式」，單指滑動比隔空指更準；重點橋段再切到「隔空陀螺儀」。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/pair.js"></script>
+</body>
+</html>
